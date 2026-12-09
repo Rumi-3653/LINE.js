@@ -193,9 +193,10 @@
 - `GET /`：前端 SPA。
 - `GET /media/:mediaId`：貼圖（`sticker-*`）、大頭照（`avatar-p|o-*`，原圖 `avatarfull-*`）、收到的圖片／影片／語音（`msg-*`）與已上傳媒體位元組（200／206／404／416）；需瀏覽器 cookie，訊息媒體 `Cache-Control: private, no-store`。
 - `POST /media/upload`：媒體上傳（以內容判斷：圖片 PNG／JPEG／GIF ≤ 10MB；影片 MP4／MOV ≤ `limits.uploadVideoMaxBytes`，預設 50MB）→ `{ mediaId }`；發送時以 `mediaId` 引用。
+- `POST /api/media/upload`（v1.23，僅機器人：Bearer Token、無 `Origin`、`api.enabled`）：另接受 M4A（語音訊息，須有 `moov/mvhd` 長度）、MP3、PDF、UTF-8 文字（檔案附件，檔名取自 percent-encoding 的 `X-File-Name`，副檔名依內容），≤ `limits.uploadFileMaxBytes`（預設 50MB）→ `{ mediaId }`，只能由機器人的 `message:send` 送出。
 
 ### 限制
-- frame ≤ 256KB（媒體一律走 HTTP）；`message:send` ≤ 5/秒/連線；`POST /media/upload` 圖片 ≤ 10MB/檔、影片 ≤ 50MB/檔、≤ 5 次/分鐘/連線；單一收到的媒體下載 ≤ `limits.downloadMaxBytes`（預設 50MB）；text ≤ 8000 字；`packageId`／`stickerId` 限正整數；未知 type 忽略並回 `error`。
+- frame ≤ 256KB（媒體一律走 HTTP）；`message:send` ≤ 5/秒/連線；`POST /media/upload` 圖片 ≤ 10MB/檔、影片 ≤ 50MB/檔、≤ 5 次/分鐘；`POST /api/media/upload` 聲音檔／PDF／文字檔 ≤ 50MB/檔、全部機器人 ≤ 5 次/分鐘；單一收到的媒體下載 ≤ `limits.downloadMaxBytes`（預設 50MB）；text ≤ 8000 字；`packageId`／`stickerId` 限正整數；未知 type 忽略並回 `error`。
 
 ---
 

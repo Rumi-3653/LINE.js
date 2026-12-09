@@ -152,7 +152,7 @@ Lets your own programs (bots) send and receive messages. **Disabled by default**
 
 | Direction | type | Description |
 |---|---|---|
-| Bot → Service | `message:send` | `{ requestId, chatId, text, mentions?, replyTo? }`: **text only**; `mediaId`／`sticker` returns `INVALID_REQUEST`. Success returns `sent { requestId, messageId }` |
+| Bot → Service | `message:send` | `{ requestId, chatId, text, mentions?, replyTo? }` or `{ requestId, chatId, mediaId }` (`mediaId` must come from the bot's own `POST /api/media/upload` and works once); `sticker` returns `INVALID_REQUEST`, and a web-page upload id returns `UPLOAD_EXPIRED`. Success returns `sent { requestId, messageId }` |
 | Bot → Service | `history:fetch` | `{ requestId, chatId, limit?, before? }`: the same pagination as the web interface, without a read-receipt snapshot |
 | Bot → Service | `ping` → `pong` | Keepalive; the service also checks with WebSocket protocol-level Pings every 30 seconds and disconnects after two missed rounds (ordinary WebSocket libraries answer automatically) |
 | Service → Bot | `hello`, `auth:state`, `status` | Sent on connection; sending/receiving is unavailable until `auth:state` is `ready` (LINE is logged in) |

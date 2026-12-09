@@ -152,7 +152,7 @@ HTTP：`GET /media/:mediaId`（スタンプ、スタンプパックのアイコ�
 
 | 方向 | type | 説明 |
 |---|---|---|
-| ボット → サービス | `message:send` | `{ requestId, chatId, text, mentions?, replyTo? }`：**テキストのみ**。`mediaId`／`sticker` は `INVALID_REQUEST` を返します。成功時は `sent { requestId, messageId }` |
+| ボット → サービス | `message:send` | `{ requestId, chatId, text, mentions?, replyTo? }` または `{ requestId, chatId, mediaId }`（`mediaId` はボット自身の `POST /api/media/upload` で得たもので、1 回送ると無効）。`sticker` は `INVALID_REQUEST`、Web ページのアップロード ID は `UPLOAD_EXPIRED`。成功時は `sent { requestId, messageId }` |
 | ボット → サービス | `history:fetch` | `{ requestId, chatId, limit?, before? }`：Web ページと同じページ取得ですが、既読 snapshot は含みません |
 | ボット → サービス | `ping` → `pong` | 接続維持。サービスは WebSocket プロトコルレベルの Ping でも 30 秒ごとに確認し、2 回続けて応答がなければ切断します（一般的な WebSocket ライブラリは自動で応答します） |
 | サービス → ボット | `hello`、`auth:state`、`status` | 接続時に送信。`auth:state` が `ready` でない場合（LINE 未ログイン）、まだ送受信できません |

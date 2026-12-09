@@ -152,7 +152,7 @@ HTTP：`GET /media/:mediaId`（貼圖、貼圖包圖示、大頭照與原圖、�
 
 | 方向 | type | 說明 |
 |---|---|---|
-| 機器人 → 服務 | `message:send` | `{ requestId, chatId, text, mentions?, replyTo? }`：**只能文字**；`mediaId`／`sticker` 回 `INVALID_REQUEST`。成功回 `sent { requestId, messageId }` |
+| 機器人 → 服務 | `message:send` | `{ requestId, chatId, text, mentions?, replyTo? }` 或 `{ requestId, chatId, mediaId }`（`mediaId` 須來自機器人自己的 `POST /api/media/upload`，送出一次即失效）；`sticker` 回 `INVALID_REQUEST`，網頁的上傳 ID 回 `UPLOAD_EXPIRED`。成功回 `sent { requestId, messageId }` |
 | 機器人 → 服務 | `history:fetch` | `{ requestId, chatId, limit?, before? }`：與網頁相同的分頁，但不附已讀快照 |
 | 機器人 → 服務 | `ping` → `pong` | 保活；服務另以 WebSocket 協定層 Ping 每 30 秒檢查，連續兩輪未回應即斷線（一般 WebSocket 函式庫會自動回應） |
 | 服務 → 機器人 | `hello`、`auth:state`、`status` | 連線即送；`auth:state` 不是 `ready`（LINE 尚未登入）時還不能收發 |

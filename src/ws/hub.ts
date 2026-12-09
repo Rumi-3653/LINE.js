@@ -283,8 +283,8 @@ export function createHub(options: HubOptions): Hub {
     const channel = store.channelOf(request.chatId);
     if (login.state !== "ready" || !channel || (scope && !scope.has(request.chatId))) return fail(socket, "UNKNOWN_CHAT", request.requestId);
     const account = generation;
-    // Bots send text only: media goes through the browser upload, and stickers are outside their scope.
-    if (scope && request.kind !== "text") return fail(socket, "INVALID_REQUEST", request.requestId);
+    // Bots may send text and their own uploads (POST /api/media/upload); stickers are outside their scope.
+    if (scope && request.kind === "sticker") return fail(socket, "INVALID_REQUEST", request.requestId);
     const target = { channelId: request.chatId, kind: channel.kind };
     if (request.kind === "text") {
       // Only people who have spoken in this chat can be tagged, and 1:1 chats have nobody to tag.
@@ -300,7 +300,7 @@ export function createHub(options: HubOptions): Hub {
     try {
       let message: Message;
       if (request.kind === "media") {
-        const upload = media.getUpload(request.uploadId);
+        const upload = media.getUpload(request.uploadId, Date.now(), scope ? "bot" : "page");
         if (!upload) return fail(socket, "UPLOAD_EXPIRED", request.requestId);
         message = await provider.sendMedia(target, upload);
         media.dropUpload(request.uploadId);
