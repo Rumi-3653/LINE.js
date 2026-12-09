@@ -75,7 +75,7 @@ SessionStorage in `src/line/session.ts` follows the linejs FileStorage contract,
 ### Gate 1 acceptance
 
 1. Start the process, scan the QR code in the web interface with a **secondary LINE account**, and complete PIN confirmation. The web interface should enter the chat interface automatically.
-2. Send a message from LINE on your phone. Within 60 seconds, the terminal should show `LINE 訊息收到：id=… type=… kind=…` (LINE message received: id=… type=… kind=…), and the chat should display the message and unread count in real time. Only identifiers are logged, not message contents.
+2. Send a message from LINE on your phone. Within 60 seconds, the terminal should show `LINE 訊息收到：id=… type=… kind=… chat=… bot=…` (LINE message received: id=… type=… kind=… chat=… bot=…; chat is the chat kind and bot says whether bots get it, never the chat id), and the chat should display the message and unread count in real time. Only identifiers are logged, not message contents.
 3. Stop the service and run `npm start` again. Confirm that the session is reused directly without rescanning, and that `session.json` still has permissions `600`.
 
 ## Configuration

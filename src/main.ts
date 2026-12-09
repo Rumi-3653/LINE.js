@@ -19,7 +19,9 @@ async function main(): Promise<void> {
   const store = new ChatStore(config.cache.messagesPerChannel);
   const provider = new EvexLineProvider(storage, config.line.device, {
     onMessage: (message, kind) => {
-      console.info(`LINE 訊息收到：id=${message.messageId} type=${message.contentType} kind=${kind}`);
+      // The chat's kind and whether bots get it (never its id): tells a stray chat from one dropped on the way to a bot.
+      const forBots = config.api.chats.includes(message.channelId) ? "yes" : "no";
+      console.info(`LINE 訊息收到：id=${message.messageId} type=${message.contentType} kind=${kind} chat=${message.channelKind} bot=${forBots}`);
       hub.handleMessage(message, kind);
     },
     onRead: (chatId, position) => hub.handleRead(chatId, position),

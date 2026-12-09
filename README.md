@@ -75,7 +75,7 @@ npm start
 ### Gate 1 驗收
 
 1. 啟動程序，在網頁以**次要 LINE 帳號**掃碼並完成 PIN 確認，網頁應自動進入聊天視窗。
-2. 於 LINE 手機傳送一則訊息；60 秒內 terminal 出現 `LINE 訊息收到：id=… type=… kind=…`，該聊天室在網頁即時出現訊息與未讀數。只記錄識別資訊，不 dump 內容。
+2. 於 LINE 手機傳送一則訊息；60 秒內 terminal 出現 `LINE 訊息收到：id=… type=… kind=… chat=… bot=…`（chat 是聊天室種類，bot 表示是否轉給機器人；不記聊天室 id），該聊天室在網頁即時出現訊息與未讀數。只記錄識別資訊，不 dump 內容。
 3. 停止並重新 `npm start`，確認 session 直接復用、不需再掃碼；`session.json` 權限仍為 `600`。
 
 ## 設定
