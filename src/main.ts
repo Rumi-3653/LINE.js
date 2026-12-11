@@ -4,7 +4,7 @@ import { loadConfig } from "./config.js";
 import { SessionStorage } from "./line/session.js";
 import { EvexLineProvider } from "./line/provider.js";
 import { LoginController } from "./line/login.js";
-import { ApiTokenStore } from "./http/apiToken.js";
+import { ApiTokenStore, protectConfig } from "./http/apiToken.js";
 import { createWebServer } from "./http/server.js";
 import { MediaService } from "./media/service.js";
 import { ChatStore } from "./model/store.js";
@@ -31,11 +31,25 @@ async function main(): Promise<void> {
     },
     onChecked: (chatId) => hub.handleChecked(chatId),
     onChatsChanged: () => hub.handleChatsChanged(),
+    onSquareStatus: (chatId, counts) => hub.handleSquareStatus(chatId, counts),
     onReactions: (chatId, messageId, reactions) => hub.handleReactions(chatId, messageId, reactions),
+    onMemberJoined: (chatId, member) => {
+      // 小語's decision: name and picture are logged. JSON quoting keeps a crafted name to one log line.
+      // The hub's outcome is appended: joins are never replayed, so a bot that was offline misses it.
+      const delivery = hub.handleMemberJoined(chatId, member);
+      console.info(`LINE 社群成員加入：chat=${chatId} member=${member.userId} name=${JSON.stringify(member.displayName)} picture=${member.pictureUrl ?? "-"} ${delivery}`);
+    },
+    onMemberUpdated: (chatId, member) => {
+      // Logged like a join (小語's decision for joins): ids, name, picture and what changed.
+      const delivery = hub.handleMemberUpdated(chatId, member);
+      console.info(`LINE 社群成員更新個人檔案：chat=${chatId} member=${member.userId} name=${JSON.stringify(member.displayName)} picture=${member.pictureUrl ?? "-"} changes=${member.changes.join(",")}${member.role ? ` role=${member.role}` : ""} ${delivery}`);
+    },
     onStatus: (state) => {
       console.info(`LINE 狀態：${state}`);
       hub.setStatus(state);
     },
+    onNotePosted: (chatId, note) => hub.handleNotePosted(chatId, note),
+    onDiagnostic: (line) => console.info(line),
     onError: (code) => {
       console.error(code);
       if (code === "SESSION_WRITE_FAILED") login.fail();
@@ -44,8 +58,10 @@ async function main(): Promise<void> {
   if (config.line.legyEncrypted === false) console.info("LINE 加密閘道（/enc）已停用：line.legyEncrypted 為 false");
   const login = new LoginController(provider);
   const media = new MediaService(config.cache.mediaMaxBytes, provider);
-  const apiTokens = new ApiTokenStore(resolve("api-token.json"));
-  await apiTokens.load();
+  const apiTokens = new ApiTokenStore(resolve("config.yaml"), config.api.token);
+  if (config.api.token !== undefined) await protectConfig(resolve("config.yaml"));
+  // The token used to live only as a hash in api-token.json; that file is obsolete now.
+  await rm(resolve("api-token.json"), { force: true });
   const web = createWebServer(config, resolve("dist/web"), media, apiTokens, store);
   const hub = createHub({
     server: web.server,
@@ -105,14 +121,13 @@ async function main(): Promise<void> {
   process.once("SIGINT", () => { void stop(); });
   process.once("SIGTERM", () => { void stop(); });
   // linejs runs push and polling loops nobody awaits; one stray rejection must not take the service
-  // (and the signed-in session) down. Only a code and the message go to the log: upstream error
-  // objects can carry authentication material.
-  const describe = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 200) : "unknown");
-  process.on("unhandledRejection", (reason) => { console.error("UNHANDLED_REJECTION", describe(reason)); });
+  // (and the signed-in session) down. Error names and messages can contain authentication material,
+  // so only our fixed operation code goes to the log.
+  process.on("unhandledRejection", () => { console.error("UNHANDLED_REJECTION"); });
   // A thrown exception may have left state behind it inconsistent: shut down cleanly (session flushed,
   // pid file released) instead of dying mid-write, and let the user restart.
-  process.once("uncaughtException", (error) => {
-    console.error("UNCAUGHT_EXCEPTION", describe(error));
+  process.once("uncaughtException", () => {
+    console.error("UNCAUGHT_EXCEPTION");
     process.exitCode = 1;
     void stop();
   });

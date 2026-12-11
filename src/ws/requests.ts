@@ -42,6 +42,12 @@ export function requestIdOf(frame: Record<string, unknown>): string | undefined 
   return typeof frame.requestId === "string" && REQUEST_ID.test(frame.requestId) ? frame.requestId : undefined;
 }
 
+export function parseChatRequest(frame: Record<string, unknown>): Parsed<{ requestId: string; chatId: string }> {
+  const base = header(frame);
+  if (!base) return { ok: false, ...(requestIdOf(frame) ? { requestId: requestIdOf(frame)! } : {}) };
+  return { ok: true, value: base };
+}
+
 export function parseHistory(frame: Record<string, unknown>, defaultLimit: number): Parsed<HistoryRequest> {
   const base = header(frame);
   if (!base) return { ok: false, ...(requestIdOf(frame) ? { requestId: requestIdOf(frame)! } : {}) };
@@ -109,14 +115,14 @@ export function parseChatRead(frame: Record<string, unknown>): Parsed<ReadReques
   return { ok: true, value: { chatId, messageId } };
 }
 
-export interface UnsendRequest {
+export interface MessageRequest {
   requestId: string;
   chatId: string;
   messageId: string;
 }
 
-/** "Take back my message": LINE's numeric message id in a valid chat. */
-export function parseUnsend(frame: Record<string, unknown>): Parsed<UnsendRequest> {
+/** A request about one message ("take back my message", "rate this message"): LINE's numeric message id in a valid chat. */
+export function parseMessageRequest(frame: Record<string, unknown>): Parsed<MessageRequest> {
   const base = header(frame);
   if (!base) return { ok: false, ...(requestIdOf(frame) ? { requestId: requestIdOf(frame)! } : {}) };
   if (typeof frame.messageId !== "string" || !MESSAGE_ID.test(frame.messageId)) return { ok: false, requestId: base.requestId };
@@ -139,4 +145,21 @@ export function parseReact(frame: Record<string, unknown>): Parsed<ReactRequest>
   if (typeof messageId !== "string" || !MESSAGE_ID.test(messageId)) return { ok: false, requestId: base.requestId };
   if (reaction !== null && !(REACTION_KINDS as readonly unknown[]).includes(reaction)) return { ok: false, requestId: base.requestId };
   return { ok: true, value: { ...base, messageId, reaction: (reaction ?? undefined) as ReactionKind | undefined } };
+}
+
+export interface MemberRemoveRequest {
+  requestId: string;
+  chatId: string;
+  memberId: string;
+  block: boolean;
+}
+
+/** "Remove this member": a group member mid ("u…") or OpenChat member id ("p…"), optionally banned from rejoining. */
+export function parseMemberRemove(frame: Record<string, unknown>): Parsed<MemberRemoveRequest> {
+  const base = header(frame);
+  if (!base) return { ok: false, ...(requestIdOf(frame) ? { requestId: requestIdOf(frame)! } : {}) };
+  const { memberId, block } = frame;
+  if (typeof memberId !== "string" || !MEMBER_ID.test(memberId)) return { ok: false, requestId: base.requestId };
+  if (block !== undefined && typeof block !== "boolean") return { ok: false, requestId: base.requestId };
+  return { ok: true, value: { ...base, memberId, block: block === true } };
 }

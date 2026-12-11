@@ -33,6 +33,51 @@ export interface ReadPosition {
 
 export type MemberRole = "admin" | "coAdmin";
 
+export interface ChatAdmin {
+  userId: string;
+  displayName: string;
+  role: MemberRole;
+  pictureId?: string;
+}
+
+export interface ChatAdmins {
+  ownMemberId: string;
+  admins: ChatAdmin[];
+}
+
+/** This account's own standing in a group or OpenChat chat. */
+export interface ChatMembership {
+  /** The id other members see this account as: its mid in a group, its member id ("p…") in OpenChat. */
+  memberId: string;
+  /** OpenChat only: set when this account manages the community. Absent in groups, where any member may remove others. */
+  role?: MemberRole;
+}
+
+/** Someone who just joined an OpenChat chat, as LINE's NOTIFIED_JOIN_SQUARE_CHAT reports them. */
+export interface JoinedMember {
+  userId: string;
+  displayName: string;
+  /** Served by this service's `/media/` route (needs the browser cookie). */
+  pictureId?: string;
+  /** The same picture on LINE's public CDN, for bots and the log. */
+  pictureUrl?: string;
+}
+
+/** An OpenChat member whose name or picture changed (NOTIFIED_UPDATE_SQUARE_MEMBER_PROFILE, compared with the member cache). */
+export interface UpdatedMember extends JoinedMember {
+  /** Present when LINE reports the member as an administrator. */
+  role?: MemberRole;
+  /** What differs from the cached profile; never empty. */
+  changes: ("name" | "picture")[];
+}
+
+/**
+ * A new OpenChat note, found through LINE's note status event (no chat message carries it). `reason` is
+ * for the local log only and never leaves the server.
+ */
+export type SquareNote = { createdAt: number; senderId?: string; senderName?: string }
+  & ({ postId: string; text: string } | { postId?: string; error: "NOTE_FETCH_FAILED"; reason: string });
+
 /** A tagged person inside a text message: `text.slice(start, end)` is "@name". */
 export interface Mention {
   userId: string;
@@ -47,6 +92,13 @@ export interface TextMention {
   userId?: string;
 }
 
+/** A LINE emoji inside a received text: `text.slice(start, end)` is its stand-in, `emojiId` its picture under `/media/`. */
+export interface TextEmoji {
+  start: number;
+  end: number;
+  emojiId: string;
+}
+
 /** What a non-text, non-media message carries that can be shown as text (never fetched content). */
 export type MessageCard =
   | { kind: "location"; title?: string; address?: string; latitude: number; longitude: number }
@@ -54,7 +106,9 @@ export type MessageCard =
   /** `fileId` (served by `/media/:id` as a download only) is set when the server can fetch it. */
   | { kind: "file"; name: string; size?: number; fileId?: string }
   /** LINE's own text stand-in for a rich card. */
-  | { kind: "flex"; altText: string };
+  | { kind: "flex"; altText: string }
+  /** A group or OpenChat note (記事本) post notification; `preview` is LINE's own excerpt, not the full post. */
+  | { kind: "note"; postId: string; preview?: string };
 
 /** LINE's six predefined reactions; newer custom reactions are not shown. */
 export const REACTION_KINDS = ["NICE", "LOVE", "FUN", "AMAZING", "SAD", "OMG"] as const;
@@ -92,6 +146,8 @@ export interface Message {
   replyTo?: string;
   /** People tagged in `text`, sorted and non-overlapping. */
   mentions?: TextMention[];
+  /** LINE emoji in `text`, sorted and non-overlapping. */
+  emojis?: TextEmoji[];
   card?: MessageCard;
   /** Absent when nobody reacted (or LINE did not say). */
   reactions?: Reactions;
